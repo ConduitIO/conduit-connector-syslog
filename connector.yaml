@@ -1,6 +1,6 @@
 version: "1.0"
 specification:
-  name: connectorname
+  name: syslog
   summary: A brief description of your connector.
   description: |-
     This is a detailed description of your connector.
