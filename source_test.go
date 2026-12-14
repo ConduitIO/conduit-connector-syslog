@@ -209,6 +209,9 @@ func TestConfig_SenderProfiles(t *testing.T) {
 	}{
 		{map[string]string{}, CodeSenderRequired},
 		{map[string]string{"sender.profile": "rsyslog-memory-queue"}, CodeSenderCannotReplay},
+		{map[string]string{"sender.profile": "rsyslog-disk-assisted-queue"}, CodeSenderCannotReplay},
+		{map[string]string{"sender.profile": "custom", "sender.queue": "disk-assisted", "sender.retryUnbounded": "true"}, CodeSenderCannotReplay},
+		{map[string]string{"sender.profile": "custom", "sender.queue": "", "sender.retryUnbounded": "true"}, CodeSenderCannotReplay},
 		{map[string]string{"sender.profile": "custom", "sender.queue": "memory", "sender.retryUnbounded": "true"}, CodeSenderCannotReplay},
 		{map[string]string{"sender.profile": "custom", "sender.queue": "disk", "sender.retryWindow": "30m"}, CodeSenderCannotReplay},
 		{map[string]string{"sender.profile": "custom", "sender.queue": "disk", "sender.retryWindow": "10m", "minSenderRetryWindow": "5m"}, CodeConfigInvalid},

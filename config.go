@@ -45,13 +45,25 @@ const (
 
 // Sender profiles (RELP only).
 const (
-	SenderRsyslogDiskQueue   = "rsyslog-disk-queue"
+	// SenderRsyslogDiskQueue is rsyslog with a pure disk action queue
+	// (queue.type="Disk"): queued messages survive SIGTERM and SIGKILL.
+	SenderRsyslogDiskQueue = "rsyslog-disk-queue"
+	// SenderRsyslogDiskAssistedQueue is rsyslog with a disk-assisted queue (a
+	// LinkedList or FixedArray queue with queue.filename). Its in-memory part
+	// is lost on SIGKILL (docs/premises.md S6), so it is refused.
+	SenderRsyslogDiskAssistedQueue = "rsyslog-disk-assisted-queue"
+	// SenderRsyslogMemoryQueue is rsyslog with an in-memory queue; refused.
 	SenderRsyslogMemoryQueue = "rsyslog-memory-queue"
 	SenderCustom             = "custom"
 
-	// SenderQueueDisk is the sender.queue value of a sender that queues on
-	// disk.
+	// SenderQueueDisk is the sender.queue value of a sender that writes every
+	// queued message to disk before it is acknowledged to its producer (a pure
+	// disk queue). The only queue value admitted.
 	SenderQueueDisk = "disk"
+	// SenderQueueDiskAssisted is the sender.queue value of a queue that holds
+	// messages in memory and spills to disk under pressure or at shutdown. It
+	// loses the in-memory part on SIGKILL, so it is refused.
+	SenderQueueDiskAssisted = "disk-assisted"
 )
 
 // MinRetryWindowFloor is the lowest minSenderRetryWindow the source accepts.
@@ -142,10 +154,14 @@ type SourceConfig struct {
 	// other way to export a metric.
 	MetricsAddr string `json:"metrics.addr"`
 
-	// SenderProfile declares the RELP sender: `rsyslog-disk-queue`,
-	// `rsyslog-memory-queue` or `custom`. Required for RELP.
+	// SenderProfile declares the RELP sender: `rsyslog-disk-queue` (a pure
+	// disk queue, queue.type="Disk") or `custom`. Required for RELP.
+	// `rsyslog-disk-assisted-queue` and `rsyslog-memory-queue` are refused with
+	// syslog.sender_cannot_replay: both lose queued messages when rsyslog is
+	// killed.
 	SenderProfile string `json:"sender.profile"`
-	// SenderQueue is the `custom` sender's queue: `disk` or `memory`.
+	// SenderQueue is the `custom` sender's queue: `disk` (every queued message
+	// on disk), `disk-assisted` or `memory`. Only `disk` is admitted.
 	SenderQueue string `json:"sender.queue"`
 	// SenderRetryUnbounded declares that the `custom` sender retries without
 	// limit.
@@ -214,14 +230,22 @@ func (c *SourceConfig) Validate(ctx context.Context) error {
 func (c *SourceConfig) validateSender() error {
 	// guard: syslog-sender-required tests=^TestConfig_SenderProfiles$ pkgs=./
 	if c.SenderProfile == "" {
-		return codedErr(CodeSenderRequired, "sender.profile", "set sender.profile to rsyslog-disk-queue or custom",
+		return codedErr(CodeSenderRequired, "sender.profile", "set sender.profile to rsyslog-disk-queue (with queue.type=\"Disk\") or custom",
 			"RELP needs a declared sender profile: the connector cannot see the sender's queue or retry limit")
 	}
 	// guard: syslog-sender-memory-queue tests=^TestConfig_SenderProfiles$ pkgs=./
 	if c.SenderProfile == SenderRsyslogMemoryQueue {
 		return codedErr(CodeSenderCannotReplay, "sender.profile",
-			"give the rsyslog action a disk queue (queue.type=\"Disk\", or LinkedList with queue.filename) and action.resumeRetryCount=\"-1\"",
+			"give the rsyslog action a pure disk queue (queue.type=\"Disk\") and action.resumeRetryCount=\"-1\", and use rsyslog-disk-queue",
 			"rsyslog with an in-memory queue loses every queued message when it restarts")
+	}
+	// Invariant 3: a disk-assisted queue keeps its in-memory part only until
+	// SIGKILL (docs/premises.md S6: 0 of 20 queued messages after SIGKILL).
+	// guard: syslog-sender-disk-assisted tests=^TestConfig_SenderProfiles$ pkgs=./
+	if c.SenderProfile == SenderRsyslogDiskAssistedQueue {
+		return codedErr(CodeSenderCannotReplay, "sender.profile",
+			"use a pure disk queue (queue.type=\"Disk\") with action.resumeRetryCount=\"-1\", and set sender.profile: rsyslog-disk-queue",
+			"rsyslog with a disk-assisted queue loses every queued message held in memory when it is killed")
 	}
 	switch c.SenderProfile {
 	case SenderRsyslogDiskQueue:
@@ -232,10 +256,16 @@ func (c *SourceConfig) validateSender() error {
 			return codedErr(CodeConfigInvalid, "minSenderRetryWindow", fmt.Sprintf("use %s or more", MinRetryWindowFloor),
 				"minSenderRetryWindow %s is below the floor %s", c.MinSenderRetryWindow, MinRetryWindowFloor)
 		}
+		// Invariant 3: only a queue that has every message on disk survives
+		// the sender being killed; disk-assisted and memory queues do not.
 		// guard: syslog-custom-sender-queue tests=^TestConfig_SenderProfiles$ pkgs=./
 		if c.SenderQueue != SenderQueueDisk {
-			return codedErr(CodeSenderCannotReplay, "sender.queue", "use a sender that queues on disk and set sender.queue: disk",
-				"sender.queue %q: a sender without a disk queue loses queued messages when it restarts", c.SenderQueue)
+			why := "a sender without a disk queue loses queued messages when it restarts"
+			if c.SenderQueue == SenderQueueDiskAssisted {
+				why = "the in-memory part of a disk-assisted queue is lost when the sender is killed"
+			}
+			return codedErr(CodeSenderCannotReplay, "sender.queue", "use a sender that writes every queued message to disk and set sender.queue: disk",
+				"sender.queue %q: %s", c.SenderQueue, why)
 		}
 		// guard: syslog-custom-sender-retry tests=^TestConfig_SenderProfiles$ pkgs=./
 		if !c.SenderRetryUnbounded && c.SenderRetryWindow < c.MinSenderRetryWindow {
@@ -245,6 +275,6 @@ func (c *SourceConfig) validateSender() error {
 		}
 		return nil
 	default:
-		return codedErr(CodeConfigInvalid, "sender.profile", "use rsyslog-disk-queue or custom", "unknown sender profile %q", c.SenderProfile)
+		return codedErr(CodeConfigInvalid, "sender.profile", "use rsyslog-disk-queue (queue.type=\"Disk\") or custom", "unknown sender profile %q", c.SenderProfile)
 	}
 }

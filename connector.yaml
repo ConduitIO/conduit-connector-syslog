@@ -125,13 +125,18 @@ specification:
             value: "-1"
       - name: sender.profile
         description: |-
-          SenderProfile declares the RELP sender: `rsyslog-disk-queue`,
-          `rsyslog-memory-queue` or `custom`. Required for RELP.
+          SenderProfile declares the RELP sender: `rsyslog-disk-queue` (a pure
+          disk queue, queue.type="Disk") or `custom`. Required for RELP.
+          `rsyslog-disk-assisted-queue` and `rsyslog-memory-queue` are refused with
+          syslog.sender_cannot_replay: both lose queued messages when rsyslog is
+          killed.
         type: string
         default: ""
         validations: []
       - name: sender.queue
-        description: 'SenderQueue is the `custom` sender''s queue: `disk` or `memory`.'
+        description: |-
+          SenderQueue is the `custom` sender's queue: `disk` (every queued message
+          on disk), `disk-assisted` or `memory`. Only `disk` is admitted.
         type: string
         default: ""
         validations: []

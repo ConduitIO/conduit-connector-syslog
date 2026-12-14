@@ -12,6 +12,7 @@ syslog-min-retry-window-floor
 syslog-parse-strict
 syslog-relp-response-after-ack
 syslog-relp-window-unprotected
+syslog-sender-disk-assisted
 syslog-sender-memory-queue
 syslog-sender-required
 syslog-stop-accepting

@@ -1,0 +1,37 @@
+name: fuzz
+
+# Short fuzzing of every parser and protocol boundary: both syslog parsers,
+# both framers and the RELP frame reader, 30 s each (make fuzz). A crash
+# leaves its input under testdata/fuzz, which the job uploads.
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: 'go.mod'
+
+      - name: Fuzz each target for 30 s
+        run: make fuzz
+
+      - name: Upload crashing inputs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-crashers
+          path: '**/testdata/fuzz/**'

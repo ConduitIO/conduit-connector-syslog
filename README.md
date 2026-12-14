@@ -42,15 +42,17 @@ The RELP rows are measured against rsyslog 8.2610.0: see
 `sender.profile` covers what the sender keeps queued (not yet sent) and how
 long it retries:
 
-- `rsyslog-disk-queue`: rsyslog with a disk queue (`queue.type="Disk"`, or a
-  LinkedList with `queue.filename` and `queue.saveOnShutdown="on"`) and
-  `action.resumeRetryCount="-1"`. Queued messages survive SIGTERM with the
-  disk-assisted queue and SIGKILL only with the pure disk queue.
+- `rsyslog-disk-queue`: rsyslog with a **pure disk** action queue
+  (`queue.type="Disk"`) and `action.resumeRetryCount="-1"`. Queued messages
+  survive SIGTERM and SIGKILL (docs/premises.md S8).
+- `rsyslog-disk-assisted-queue`: refused, `syslog.sender_cannot_replay`. A
+  disk-assisted queue (LinkedList or FixedArray with `queue.filename`) holds
+  messages in memory and loses them all on SIGKILL (S6: 0 of 20).
 - `rsyslog-memory-queue`: refused, `syslog.sender_cannot_replay`.
-- `custom`: needs `sender.queue: disk` and either
-  `sender.retryUnbounded: true` or `sender.retryWindow` of at least
-  `minSenderRetryWindow` (default 1h, floor 15m). Otherwise
-  `syslog.sender_cannot_replay`.
+- `custom`: needs `sender.queue: disk` (every queued message on disk) and
+  either `sender.retryUnbounded: true` or `sender.retryWindow` of at least
+  `minSenderRetryWindow` (default 1h, floor 15m). `sender.queue:
+  disk-assisted` and `memory` are refused with `syslog.sender_cannot_replay`.
 
 An outage longer than the sender's retry window loses data at the sender.
 
@@ -121,7 +123,7 @@ observable). Overflow is also logged as a warning.
 | `syslog.transport_unacknowledged` | `tcp`, `tls` or `udp` without `transport.allowUnacknowledged` (Configure) |
 | `syslog.relp_window_unprotected` | `relp` without `transport.allowSenderWindowLoss` (Open) |
 | `syslog.sender_required` | `relp` without `sender.profile` (Configure) |
-| `syslog.sender_cannot_replay` | a sender that loses queued messages on restart or retries too briefly (Configure) |
+| `syslog.sender_cannot_replay` | a sender with a memory or disk-assisted queue, or one that retries too briefly (Configure) |
 | `syslog.framing_ambiguous` | `non-transparent` framing without `framing.allowNonTransparent` (Configure) |
 | `syslog.frame_invalid` | an invalid or oversized frame, a continuation fragment, a RELP protocol error after `open` (stops under `strict`) |
 | `syslog.parse_failed` | a message invalid in the configured format (stops under `strict`) |
@@ -219,12 +221,17 @@ pipelines:
           # Type: int
           # Required: no
           rfc3164.year: "0"
-          # SenderProfile declares the RELP sender: `rsyslog-disk-queue`,
-          # `rsyslog-memory-queue` or `custom`. Required for RELP.
+          # SenderProfile declares the RELP sender: `rsyslog-disk-queue` (a pure
+          # disk queue, queue.type="Disk") or `custom`. Required for RELP.
+          # `rsyslog-disk-assisted-queue` and `rsyslog-memory-queue` are refused
+          # with syslog.sender_cannot_replay: both lose queued messages when
+          # rsyslog is killed.
           # Type: string
           # Required: no
           sender.profile: ""
-          # SenderQueue is the `custom` sender's queue: `disk` or `memory`.
+          # SenderQueue is the `custom` sender's queue: `disk` (every queued
+          # message on disk), `disk-assisted` or `memory`. Only `disk` is
+          # admitted.
           # Type: string
           # Required: no
           sender.queue: ""
