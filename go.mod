@@ -3,7 +3,7 @@ module github.com/conduitio/conduit-connector-connectorname
 go 1.26.11
 
 require (
-	github.com/conduitio/conduit-commons v0.13.1
+	github.com/conduitio/conduit-commons v0.14.0
 	github.com/conduitio/conduit-connector-sdk v0.18.2
 	github.com/matryer/is v1.4.1
 )
