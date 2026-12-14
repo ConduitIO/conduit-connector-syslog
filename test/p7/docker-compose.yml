@@ -5,6 +5,7 @@ services:
     build: .
     image: syslog-p7:local
     command: ["sleep", "infinity"]
+    cap_add: ["NET_ADMIN"]   # S14 cuts the connection with iptables
     volumes: ["./relp_rx.py:/relp_rx.py:ro", "rxdata:/data"]
   rsyslog:
     image: syslog-p7:local

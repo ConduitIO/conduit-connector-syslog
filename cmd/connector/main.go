@@ -1,8 +1,8 @@
 package main
 
 import (
-	syslog "github.com/conduitio/conduit-connector-syslog"
 	sdk "github.com/conduitio/conduit-connector-sdk"
+	syslog "github.com/conduitio/conduit-connector-syslog"
 )
 
 func main() {

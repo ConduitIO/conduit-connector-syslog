@@ -1,0 +1,9 @@
+  receiver disconnected from syslog-p7_default
+  receiver reconnected
+  frames per connection:      36 acknew conn=1 
+  triggers that reached connection 1 after the cut: 16
+S13 pure disk queue, 20 unacked on a connection cut by the network, both processes alive: redelivered on a later connection=0/20 after 150s of trigger traffic
+  receiver host now answers every packet to port 2514 with RST
+  rule removed
+  frames per connection:      20 acknew conn=1      22 acknew conn=2 
+S14 pure disk queue, 20 unacked on a connection reset by the network, both processes alive: redelivered on a later connection=20/20 after 10s of trigger traffic

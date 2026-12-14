@@ -66,4 +66,42 @@ s11() { # receiver dies holding 20 unacked; rsyslog SIGTERM-restarted before it 
   up rsyslog-disk.conf; rx noack; send s11 20; waitfor noack s11 20 15
   rxkill; $P stop -t 30 rsyslog >/dev/null 2>&1; rx ack; $P start rsyslog >/dev/null 2>&1; sleep 3; send s11t 1; waitfor ack s11 20 20
   report "S11 disk queue, receiver dies holding 20 unacked, then sender restarted (SIGTERM)" s11 20; }
+s12() { # S9 with a receiver that never answers RELP close: the sender's graceful
+  # shutdown cannot finish the close handshake, so the result does not depend on it
+  up rsyslog-diskonly.conf; rx silent; send s12 20; waitfor silent s12 20 15
+  $P stop -t 30 rsyslog >/dev/null 2>&1
+  echo "  close frames the silent receiver left unanswered: $($P exec -T receiver sh -c "grep -c close-not-answered /data/recv.log")"
+  echo "  spool after stop: $($P run --rm --no-deps --entrypoint ls rsyslog /var/spool/rsyslog 2>/dev/null | tr '\n' ' ')"
+  rxkill; rx ack; $P start rsyslog >/dev/null 2>&1; sleep 3; send s12t 1; waitfor ack s12 20 30
+  echo "S12 pure disk queue, 20 in flight unacked, close never answered, sender restarted (SIGTERM): distinct acked-receiver=$(got ack s12)/20 (frames=$(total ack s12)) silent-received=$(got silent s12)"; }
+s13() { # network cut between sender and receiver; neither process is killed
+  up rsyslog-diskonly.conf; rx acknew; send s13 20; waitfor acknew s13 20 15
+  rc=$($P ps -q receiver); net=syslog-p7_default
+  docker network disconnect "$net" "$rc"; echo "  receiver disconnected from $net"
+  sleep 5; send s13c 1; sleep 5        # the sender logs during the cut
+  docker network connect --alias receiver "$net" "$rc"; echo "  receiver reconnected"
+  i=0; n=0
+  while [ $i -lt 15 ]; do
+    send s13t$i 1; sleep 10; i=$((i+1))
+    n=$($P exec -T receiver sh -c "grep '^acknew conn=' /data/recv.log | grep -v '^acknew conn=1 ' | grep -o 's13-[0-9]*' | sort -u | wc -l")
+    [ "$n" -ge 20 ] && break
+  done
+  echo "  frames per connection: $($P exec -T receiver sh -c "grep -o '^acknew conn=[0-9]*' /data/recv.log | sort | uniq -c | tr '\n' ' '")"
+  echo "  triggers that reached connection 1 after the cut: $($P exec -T receiver sh -c "grep '^acknew conn=1 ' /data/recv.log | grep -c 's13[ct]'")"
+  echo "S13 pure disk queue, 20 unacked on a connection cut by the network, both processes alive: redelivered on a later connection=$n/20 after $((i*10))s of trigger traffic"; }
+s14() { # the receiver's host resets the connection (iptables tcp-reset) while both processes stay up
+  up rsyslog-diskonly.conf; rx acknew; send s14 20; waitfor acknew s14 20 15
+  $P exec -T receiver iptables -A INPUT -p tcp --dport 2514 -j REJECT --reject-with tcp-reset
+  echo "  receiver host now answers every packet to port 2514 with RST"
+  sleep 2; send s14c 1; sleep 5       # the sender logs during the cut and gets RST
+  $P exec -T receiver iptables -D INPUT -p tcp --dport 2514 -j REJECT --reject-with tcp-reset
+  echo "  rule removed"
+  i=0; n=0
+  while [ $i -lt 15 ]; do
+    send s14t$i 1; sleep 10; i=$((i+1))
+    n=$($P exec -T receiver sh -c "grep '^acknew conn=' /data/recv.log | grep -v '^acknew conn=1 ' | grep -o 's14-[0-9]*' | sort -u | wc -l")
+    [ "$n" -ge 20 ] && break
+  done
+  echo "  frames per connection: $($P exec -T receiver sh -c "grep -o '^acknew conn=[0-9]*' /data/recv.log | sort | uniq -c | tr '\n' ' '")"
+  echo "S14 pure disk queue, 20 unacked on a connection reset by the network, both processes alive: redelivered on a later connection=$n/20 after $((i*10))s of trigger traffic"; }
 for s in "$@"; do $s; done
