@@ -1,0 +1,17 @@
+# P7 premise check: docker compose -p syslog-p7 -f test/p7/docker-compose.yml ...
+# No host ports: everything runs on the compose network.
+services:
+  receiver:
+    build: .
+    image: syslog-p7:local
+    command: ["sleep", "infinity"]
+    cap_add: ["NET_ADMIN"]   # S14 cuts the connection with iptables
+    volumes: ["./relp_rx.py:/relp_rx.py:ro", "rxdata:/data"]
+  rsyslog:
+    image: syslog-p7:local
+    command: ["rsyslogd", "-n", "-f", "/etc/rsyslog-p7.conf"]
+    volumes: ["./${RSYSLOG_CONF:-rsyslog-disk.conf}:/etc/rsyslog-p7.conf:ro", "spool:/var/spool/rsyslog"]
+    depends_on: [receiver]
+volumes:
+  rxdata: {}
+  spool: {}

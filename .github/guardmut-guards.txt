@@ -1,0 +1,21 @@
+# Every `// guard:` marker in this module. tools/guardmut fails when a name here
+# has no marker and when a marker is missing here. Sorted; one name per line.
+framing-nontransparent-limit
+framing-octet-limit
+relp-datalen-limit
+syslog-continuation-frame
+syslog-custom-sender-queue
+syslog-custom-sender-retry
+syslog-frame-invalid-strict
+syslog-framing-ambiguous
+syslog-min-retry-window-floor
+syslog-parse-strict
+syslog-relp-response-after-ack
+syslog-relp-window-unprotected
+syslog-sender-disk-assisted
+syslog-sender-memory-queue
+syslog-sender-required
+syslog-stop-accepting
+syslog-transport-unacknowledged
+syslog-udp-overflow-unobservable
+syslog-unknown-position

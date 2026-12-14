@@ -1,0 +1,3 @@
+  close frames the silent receiver left unanswered: 1
+  spool after stop: relpq.00000001 relpq.qi 
+S12 pure disk queue, 20 in flight unacked, close never answered, sender restarted (SIGTERM): distinct acked-receiver=0/20 (frames=0) silent-received=20

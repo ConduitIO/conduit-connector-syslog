@@ -105,6 +105,11 @@ linters:
           - gocognit
           - gosec
           - maintidx
+          - wrapcheck
+          - noctx
+          - containedctx
+          - contextcheck
+          - unparam
         path: _test\.go
       - linters:
           - goconst

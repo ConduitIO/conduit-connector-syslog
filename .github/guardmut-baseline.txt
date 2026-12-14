@@ -1,0 +1,1 @@
+# Survivors allowed by the guard mutation gate: `name | justification`. Empty.

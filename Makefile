@@ -2,7 +2,7 @@ VERSION=$(shell git describe --tags --dirty --always)
 
 .PHONY: build
 build:
-	go build -ldflags "-X 'github.com/conduitio/conduit-connector-connectorname.version=${VERSION}'" -o conduit-connector-connectorname cmd/connector/main.go
+	go build -ldflags "-X 'github.com/conduitio/conduit-connector-syslog.version=${VERSION}'" -o conduit-connector-syslog cmd/connector/main.go
 
 .PHONY: test
 test:
@@ -10,11 +10,21 @@ test:
 
 .PHONY: test-integration
 test-integration:
-	# run required docker containers, execute integration tests, stop containers after tests
-	docker compose -f test/docker-compose.yml up -d
-	go test $(GOTEST_FLAGS) -v -race ./...; ret=$$?; \
-		docker compose -f test/docker-compose.yml down; \
-		exit $$ret
+	# TestRELPIntegration starts and removes its own compose project (syslog-relp-it)
+	go test $(GOTEST_FLAGS) -v -race -tags integration -run '^TestRELPIntegration$$' .
+
+.PHONY: fuzz
+fuzz:
+	for f in FuzzParseRFC5424 FuzzParseRFC3164; do go test ./syslogparse -run XXX -fuzz $$f -fuzztime 30s || exit 1; done
+	for f in FuzzOctetCounting FuzzNonTransparent; do go test ./internal/framing -run XXX -fuzz $$f -fuzztime 30s || exit 1; done
+	go test ./internal/relp -run XXX -fuzz FuzzReadFrame -fuzztime 30s
+
+# Guard mutation gate (tools/guardmut, from conduit-connector-http): removes
+# each `// guard:` marker and requires the named tests to fail.
+.PHONY: guardmut
+guardmut:
+	cd tools && go run ./guardmut -root $(CURDIR) -dirs . \
+		-baseline ../.github/guardmut-baseline.txt -guards ../.github/guardmut-guards.txt -timeout 10m $(GUARDMUT_FLAGS)
 
 .PHONY: generate
 generate:

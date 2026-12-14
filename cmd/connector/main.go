@@ -1,10 +1,10 @@
 package main
 
 import (
-	connectorname "github.com/conduitio/conduit-connector-connectorname"
 	sdk "github.com/conduitio/conduit-connector-sdk"
+	syslog "github.com/conduitio/conduit-connector-syslog"
 )
 
 func main() {
-	sdk.Serve(connectorname.Connector)
+	sdk.Serve(syslog.Connector)
 }

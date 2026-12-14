@@ -1,0 +1,11 @@
+# RELP integration test (go test -tags integration -run TestRELPIntegration).
+# Project name syslog-relp-it; the source listens on the host at 56190.
+services:
+  rsyslog:
+    build: ../p7
+    image: syslog-p7:local
+    command: ["rsyslogd", "-n", "-f", "/etc/rsyslog-it.conf"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["./rsyslog.conf:/etc/rsyslog-it.conf:ro", "spool:/var/spool/rsyslog"]
+volumes:
+  spool: {}

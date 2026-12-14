@@ -1,0 +1,5 @@
+  spool after stop: 
+S9 pure disk queue, 20 in flight unacked, sender restarted (SIGTERM): distinct acked-receiver=0/20 (frames=0) noack-received=20
+  frames the ack receiver got: 12
+S10 S3 and 120 s of further sender traffic: distinct acked-receiver=0/20 (frames=0) noack-received=20
+S11 disk queue, receiver dies holding 20 unacked, then sender restarted (SIGTERM): distinct acked-receiver=0/20 (frames=0) noack-received=20
