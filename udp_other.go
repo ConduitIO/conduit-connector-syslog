@@ -22,9 +22,9 @@ import (
 	"net"
 )
 
-// udpOverflowObservable: only Linux reports socket buffer drops
+// udpOverflowSupported: only Linux reports socket buffer drops
 // (SO_RXQ_OVFL), so Open refuses UDP elsewhere.
-const udpOverflowObservable = false
+const udpOverflowSupported = false
 
 var errUDPUnsupported = errors.New("udp is not supported on this platform")
 

@@ -332,8 +332,8 @@ pipelines:
   suite v2 against the RELP source.
 - `make test-integration`: the RELP test against rsyslog in Docker (compose
   project `syslog-relp-it`, the source listens on host port 56190).
-- `make guardmut`: the guard mutation gate. Every `// guard:` in the module
-  must be killed by the test it names. `syslog-udp-overflow-unobservable` can
-  only be killed off Linux, where UDP is refused.
+- `make guardmut`: the guard mutation gate (also the `guardmut` workflow).
+  Every `// guard:` in the module must be killed by the test it names; the
+  baseline is empty.
 - `make fuzz`: every fuzz target for 30 s.
 - `test/p7/p7.sh`: the rsyslog premise check behind docs/premises.md.

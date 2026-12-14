@@ -23,8 +23,25 @@ import (
 	"time"
 )
 
-// TestSource_UDPOverflowObservability: where the kernel cannot report socket
-// buffer drops, UDP is refused; on Linux the drops are counted.
+// TestSource_RefusesUDPWhenOverflowUnobservable: where the kernel cannot
+// report socket buffer drops, Open refuses UDP. The platform check is forced
+// to "unobservable", so this runs (and kills the guard's mutant) on Linux too.
+func TestSource_RefusesUDPWhenOverflowUnobservable(t *testing.T) {
+	prev := udpOverflowObservable
+	udpOverflowObservable = func() bool { return false }
+	t.Cleanup(func() { udpOverflowObservable = prev })
+	ctx := context.Background()
+	_, src, err := parse(ctx, baseConfig(map[string]string{"transport": "udp", "listen.addr": "127.0.0.1:0"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = src.Open(ctx, nil)
+	_ = src.Teardown(ctx)
+	wantCode(t, err, CodeUDPOverflowUnobservable)
+}
+
+// TestSource_UDPOverflowObservability: off Linux UDP is refused; on Linux the
+// kernel's drops are counted.
 func TestSource_UDPOverflowObservability(t *testing.T) {
 	if runtime.GOOS != "linux" {
 		ctx := context.Background()

@@ -26,8 +26,8 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// udpOverflowObservable: Linux reports socket buffer drops with SO_RXQ_OVFL.
-const udpOverflowObservable = true
+// udpOverflowSupported: Linux reports socket buffer drops with SO_RXQ_OVFL.
+const udpOverflowSupported = true
 
 func listenUDP(ctx context.Context, addr string, rcvbuf int) (*net.UDPConn, error) {
 	lc := net.ListenConfig{Control: func(_, _ string, c syscall.RawConn) error {

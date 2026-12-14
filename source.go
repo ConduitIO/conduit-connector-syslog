@@ -46,6 +46,11 @@ const (
 
 var errClosed = errors.New("source closed")
 
+// udpOverflowObservable reports whether this platform can count UDP socket
+// buffer drops. It is the platform constant; a variable so that a test can
+// take the refusal path on Linux, where the constant is true.
+var udpOverflowObservable = func() bool { return udpOverflowSupported }
+
 // Source is the syslog source. It is a push source: senders connect to it, so
 // the position passed to Open is not used to resume. What is redelivered
 // after a restart depends on the transport (see SourceConfig.Transport).
@@ -109,8 +114,8 @@ func (s *Source) Open(ctx context.Context, pos opencdc.Position) error {
 	}
 	if c.Transport == TransportUDP {
 		// A UDP source must at least count what the kernel drops.
-		// guard: syslog-udp-overflow-unobservable tests=^TestSource_UDPOverflowObservability$ pkgs=./
-		if !udpOverflowObservable {
+		// guard: syslog-udp-overflow-unobservable tests=^TestSource_RefusesUDPWhenOverflowUnobservable$ pkgs=./
+		if !udpOverflowObservable() {
 			return codedErr(CodeUDPOverflowUnobservable, "transport",
 				"run the connector on Linux, or use RELP or TCP",
 				"this platform cannot report UDP socket buffer drops (SO_RXQ_OVFL), so drops would be invisible")
