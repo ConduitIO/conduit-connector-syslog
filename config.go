@@ -48,6 +48,10 @@ const (
 	SenderRsyslogDiskQueue   = "rsyslog-disk-queue"
 	SenderRsyslogMemoryQueue = "rsyslog-memory-queue"
 	SenderCustom             = "custom"
+
+	// SenderQueueDisk is the sender.queue value of a sender that queues on
+	// disk.
+	SenderQueueDisk = "disk"
 )
 
 // MinRetryWindowFloor is the lowest minSenderRetryWindow the source accepts.
@@ -229,7 +233,7 @@ func (c *SourceConfig) validateSender() error {
 				"minSenderRetryWindow %s is below the floor %s", c.MinSenderRetryWindow, MinRetryWindowFloor)
 		}
 		// guard: syslog-custom-sender-queue tests=^TestConfig_SenderProfiles$ pkgs=./
-		if c.SenderQueue != "disk" {
+		if c.SenderQueue != SenderQueueDisk {
 			return codedErr(CodeSenderCannotReplay, "sender.queue", "use a sender that queues on disk and set sender.queue: disk",
 				"sender.queue %q: a sender without a disk queue loses queued messages when it restarts", c.SenderQueue)
 		}
