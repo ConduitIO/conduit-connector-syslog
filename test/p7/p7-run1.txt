@@ -1,0 +1,16 @@
+S1a memory queue, receiver dies holding 20 unacked, sender idle 15s: distinct acked-receiver=0/20 (frames=0) noack-received=20
+S1b same, after the sender logs one more message: distinct acked-receiver=20/20 (frames=20) noack-received=20
+  spool after stop: relpq.da-engine relpq.segq 
+S2 disk queue, no receiver, sender restarted (SIGTERM): distinct acked-receiver=20/20 (frames=21) noack-received=0
+  spool after stop: 
+S3 disk queue, 20 in flight unacked, sender restarted (SIGTERM): distinct acked-receiver=0/20 (frames=0) noack-received=20
+S4 memory queue, 20 in flight unacked, sender restarted (SIGTERM): distinct acked-receiver=0/20 (frames=0) noack-received=20
+S5 disk queue, 20 in flight unacked, sender SIGKILLed: distinct acked-receiver=0/20 (frames=0) noack-received=20
+S6 disk queue, no receiver, 20 queued, sender SIGKILLed: distinct acked-receiver=0/20 (frames=0) noack-received=0
+S7 pure disk queue, 20 in flight unacked, sender SIGKILLed: distinct acked-receiver=0/20 (frames=0) noack-received=20
+S8 pure disk queue, no receiver, 20 queued, sender SIGKILLed: distinct acked-receiver=20/20 (frames=21) noack-received=0
+./p7.sh: line 55: 0: command not found
+service "rsyslog" is not running
+  spool after stop: 
+./p7.sh: line 59: syntax error near unexpected token `}'
+./p7.sh: line 59: `  report "S9 pure disk queue, 20 in flight unacked, sender restarted (SIGTERM)" s9 20; }'
