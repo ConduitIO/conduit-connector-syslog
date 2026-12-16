@@ -21,3 +21,8 @@ jobs:
 
       - name: RELP integration test against rsyslog (Docker)
         run: make test-integration GOTEST_FLAGS="-count=1"
+
+      # The release ldflags (.goreleaser.yml) must stamp the version; the
+      # linker ignores -X for a missing symbol, so check it on every change.
+      - name: Version stamp
+        run: ./scripts/check-version-stamp.sh v0.0.0-ci
