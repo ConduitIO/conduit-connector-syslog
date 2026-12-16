@@ -54,8 +54,13 @@ jobs:
           mode: build
           connector-name: syslog
           version: ${{ github.ref_name }}
+          # Same ldflags as .goreleaser.yml: without -X the binary reports its
+          # spec version as "(devel)", and Conduit registers it as
+          # standalone:syslog@(devel), so a pipeline pinning syslog@<version>
+          # does not find it. The tag is a semver (the trigger's pattern),
+          # safe to interpolate.
           build-command: |
-            CGO_ENABLED=0 go build -o "$OUTPUT_PATH" ./cmd/connector
+            CGO_ENABLED=0 go build -ldflags "-s -w -X 'github.com/conduitio/conduit-connector-syslog.version=${{ github.ref_name }}'" -o "$OUTPUT_PATH" ./cmd/connector
 
       - name: Format subjects for the SLSA generator
         id: hash
