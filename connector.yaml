@@ -9,7 +9,7 @@ specification:
     transport.allowSenderWindowLoss (a sender restart loses its unacknowledged
     window), TCP, TLS and UDP with transport.allowUnacknowledged (a Conduit
     crash loses what was read and not yet acked). See the README.
-  version: v0.1.0
+  version: v0.1.1
   author: Meroxa, Inc.
   source:
     parameters:
