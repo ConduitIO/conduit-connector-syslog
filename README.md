@@ -1,6 +1,6 @@
 # Conduit Connector for <!-- readmegen:name -->Syslog<!-- /readmegen:name -->
 
-[Conduit](https://conduit.io) source connector for syslog: RELP, TCP
+[Conduit](https://conduitdata.io) source connector for syslog: RELP, TCP
 ([RFC 6587](https://www.rfc-editor.org/rfc/rfc6587)), TLS
 ([RFC 5425](https://www.rfc-editor.org/rfc/rfc5425)) and UDP
 ([RFC 5426](https://www.rfc-editor.org/rfc/rfc5426)), with RFC 5424, RFC 3164
