@@ -128,8 +128,6 @@ func (s *durableSender) session(conn net.Conn) {
 		}
 	}()
 	txnr, next := 1, 0 // next: first message not yet sent in this session
-	sentGen := len(s.msgs)
-	_ = sentGen
 	for {
 		s.mu.Lock()
 		for next >= len(s.msgs) && !s.closed && !isClosedChan(broken) {

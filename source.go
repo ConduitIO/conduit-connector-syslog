@@ -101,6 +101,14 @@ func (s *Source) Config() sdk.SourceConfig {
 // Open starts the listener. The position is ignored: syslog senders push, and
 // there is nothing to re-read.
 func (s *Source) Open(ctx context.Context, pos opencdc.Position) error {
+	// A Teardown or a failed Open leaves the instance closed for good
+	// (shutdown is sticky). Serving from it would accept nothing and never
+	// clean up, so refuse, loudly.
+	// guard: syslog-open-after-close tests=^TestSource_OpenAfterShutdownFailsClosed$ pkgs=./
+	if s.isClosed() {
+		return codedErr(CodeSourceClosed, "", "create a new source instance and open that",
+			"Open on a source that was torn down or whose Open failed; a source opens once")
+	}
 	c := &s.config
 	if c.Transport == TransportRELP {
 		// Invariant 1 and 3: a RELP sender loses its send window when it
@@ -154,7 +162,11 @@ func (s *Source) Open(ctx context.Context, pos opencdc.Position) error {
 	go s.stopAcceptingOn(ctx)
 	if c.MetricsAddr != "" {
 		if s.metrics, err = startMetrics(ctx, c.MetricsAddr, s); err != nil {
-			s.closeListeners()
+			// Open failed after the listener and its goroutines started. Do not
+			// rely on a Teardown call that may never come: release them here.
+			// A failed Open must leave no listener, no goroutine, no open port.
+			// guard: syslog-open-failure-cleanup tests=^TestSource_OpenFailureReleasesEverything$ pkgs=./
+			s.abortOpen(ctx)
 			return fmt.Errorf("metrics.addr: %w", err)
 		}
 	}
@@ -541,6 +553,23 @@ func (s *Source) Ack(_ context.Context, position opencdc.Position) error {
 // messages read and not acked are lost, which transport.allowUnacknowledged
 // named.
 func (s *Source) Teardown(ctx context.Context) error {
+	return s.shutdown(ctx)
+}
+
+// abortOpen releases what a half-finished Open started. It uses its own
+// bounded context: the Open context may already be cancelled, and the
+// goroutines end as soon as the listeners and connections close.
+func (s *Source) abortOpen(ctx context.Context) {
+	cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	if err := s.shutdown(cctx); err != nil {
+		sdk.Logger(ctx).Warn().Err(err).Msg("syslog: releasing the listener after a failed Open")
+	}
+}
+
+// shutdown closes the listeners, every connection and the metrics server and
+// waits for the goroutines. It is idempotent.
+func (s *Source) shutdown(ctx context.Context) error {
 	if s.done == nil {
 		return nil
 	}
