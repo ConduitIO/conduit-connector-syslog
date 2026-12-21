@@ -21,6 +21,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 func all(t *testing.T, f Framer) ([][]byte, error) {
@@ -35,6 +36,38 @@ func all(t *testing.T, f Framer) ([][]byte, error) {
 			return out, err
 		}
 		out = append(out, b)
+	}
+}
+
+// perInputBound is how long one fuzz input may take to frame. The fuzz inputs
+// come from a bytes.Reader, which never blocks, so a framer that runs past it
+// hangs on that input. allWithin fails the input with that message, and the
+// engine writes it under testdata/fuzz, well before its own hang detection
+// (10 s) and with a cause that cannot be mistaken for the engine's
+// "context deadline exceeded" at the end of -fuzztime (#17).
+const perInputBound = 5 * time.Second
+
+// allWithin is all with perInputBound applied. On timeout the framer's
+// goroutine is left running; the input has failed and the worker is replaced.
+func allWithin(t *testing.T, f Framer) ([][]byte, error) {
+	t.Helper()
+	type result struct {
+		frames [][]byte
+		err    error
+	}
+	done := make(chan result, 1)
+	go func() {
+		frames, err := all(t, f)
+		done <- result{frames, err}
+	}()
+	timer := time.NewTimer(perInputBound)
+	defer timer.Stop()
+	select {
+	case r := <-done:
+		return r.frames, r.err
+	case <-timer.C:
+		t.Fatalf("framer did not return within %s: it hangs on this input", perInputBound)
+		return nil, nil
 	}
 }
 
@@ -120,7 +153,7 @@ func FuzzOctetCounting(f *testing.F) {
 		maxBytes := int(maxB) + 1
 		// Property 1: frames decoded from arbitrary input re-encode to a
 		// prefix of the input (nothing invented, nothing reordered).
-		got, err := all(t, NewOctetCounting(bytes.NewReader(in), maxBytes))
+		got, err := allWithin(t, NewOctetCounting(bytes.NewReader(in), maxBytes))
 		var enc []byte
 		for _, fr := range got {
 			if len(fr) > maxBytes {
@@ -138,7 +171,7 @@ func FuzzOctetCounting(f *testing.F) {
 		if len(in) > 0 && len(in) <= maxBytes {
 			stream := append(append([]byte(strconv.Itoa(len(in))+" "), in...), []byte(strconv.Itoa(len(in))+" ")...)
 			stream = append(stream, in...)
-			rt, err := all(t, NewOctetCounting(bytes.NewReader(stream), maxBytes))
+			rt, err := allWithin(t, NewOctetCounting(bytes.NewReader(stream), maxBytes))
 			if err != nil || len(rt) != 2 || !bytes.Equal(rt[0], in) || !bytes.Equal(rt[1], in) {
 				t.Fatalf("round trip failed: %v", err)
 			}
@@ -150,7 +183,7 @@ func FuzzNonTransparent(f *testing.F) {
 	f.Add([]byte("<13>a\nb\n\nc"), uint16(64))
 	f.Fuzz(func(t *testing.T, in []byte, maxB uint16) {
 		maxBytes := int(maxB) + 1
-		got, err := all(t, NewNonTransparent(bytes.NewReader(in), maxBytes))
+		got, err := allWithin(t, NewNonTransparent(bytes.NewReader(in), maxBytes))
 		// Property: the frames are exactly the non-empty LF-separated pieces of
 		// the input, in order, for as far as the framer got.
 		var pieces [][]byte
