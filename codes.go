@@ -49,6 +49,9 @@ const (
 	// CodeUnknownPosition: Ack for a position this source did not issue in
 	// this run.
 	CodeUnknownPosition = "syslog.unknown_position"
+	// CodeSourceClosed: Open on a source instance whose Teardown, or whose
+	// failed Open, already released it. An instance opens once; open a new one.
+	CodeSourceClosed = "syslog.source_closed"
 )
 
 // MetadataParseError is the metadata key set on a record that passed under

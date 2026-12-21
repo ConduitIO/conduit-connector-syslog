@@ -207,3 +207,46 @@ func TestSource_TeardownUnblocksBlockedSender(t *testing.T) {
 		t.Fatalf("teardown with a sender blocked on a full queue: %v", err)
 	}
 }
+
+// TestSource_OpenAfterShutdownFailsClosed: an instance whose Open failed (or
+// that was torn down) cannot be opened again. Conduit builds a new instance
+// per Open and the SDK middleware does not stop a second Open after a failed
+// one, so the connector must refuse it with a coded error instead of
+// listening on an instance that accepts nothing and never cleans up.
+func TestSource_OpenAfterShutdownFailsClosed(t *testing.T) {
+	busy, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer busy.Close()
+	ctx := context.Background()
+
+	t.Run("after a failed Open", func(t *testing.T) {
+		inner, _, err := parse(ctx, baseConfig(map[string]string{"metrics.addr": busy.Addr().String()}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := inner.Open(ctx, nil); err == nil {
+			t.Fatal("Open succeeded with the metrics port taken")
+		}
+		inner.config.MetricsAddr = ""
+		err = inner.Open(ctx, nil)
+		if err == nil {
+			_ = inner.Teardown(ctx)
+		}
+		wantCode(t, err, CodeSourceClosed)
+	})
+	t.Run("after Teardown", func(t *testing.T) {
+		inner, _, err := parse(ctx, baseConfig(nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := inner.Open(ctx, nil); err != nil {
+			t.Fatal(err)
+		}
+		if err := inner.Teardown(ctx); err != nil {
+			t.Fatal(err)
+		}
+		wantCode(t, inner.Open(ctx, nil), CodeSourceClosed)
+	})
+}

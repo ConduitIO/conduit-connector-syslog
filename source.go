@@ -101,6 +101,14 @@ func (s *Source) Config() sdk.SourceConfig {
 // Open starts the listener. The position is ignored: syslog senders push, and
 // there is nothing to re-read.
 func (s *Source) Open(ctx context.Context, pos opencdc.Position) error {
+	// A Teardown or a failed Open leaves the instance closed for good
+	// (shutdown is sticky). Serving from it would accept nothing and never
+	// clean up, so refuse, loudly.
+	// guard: syslog-open-after-close tests=^TestSource_OpenAfterShutdownFailsClosed$ pkgs=./
+	if s.isClosed() {
+		return codedErr(CodeSourceClosed, "", "create a new source instance and open that",
+			"Open on a source that was torn down or whose Open failed; a source opens once")
+	}
 	c := &s.config
 	if c.Transport == TransportRELP {
 		// Invariant 1 and 3: a RELP sender loses its send window when it
