@@ -1,10 +1,8 @@
 name: fuzz
 
 # Short fuzzing of every parser and protocol boundary: both syslog parsers,
-# both framers and the RELP frame reader, 30 s each (make fuzz, through
-# scripts/fuzz.sh, which tolerates only the Go engine shutdown error of #17,
-# golang/go#75804). A crash leaves its input under testdata/fuzz, which the
-# job uploads.
+# both framers and the RELP frame reader, 30 s each (make fuzz). A crash
+# leaves its input under testdata/fuzz, which the job uploads.
 on:
   pull_request:
   push:

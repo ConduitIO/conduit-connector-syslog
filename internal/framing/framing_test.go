@@ -41,10 +41,9 @@ func all(t *testing.T, f Framer) ([][]byte, error) {
 
 // perInputBound is how long one fuzz input may take to frame. The fuzz inputs
 // come from a bytes.Reader, which never blocks, so a framer that runs past it
-// hangs on that input. allWithin fails the input with that message, and the
-// engine writes it under testdata/fuzz, well before its own hang detection
-// (10 s) and with a cause that cannot be mistaken for the engine's
-// "context deadline exceeded" at the end of -fuzztime (#17).
+// hangs on that input. allWithin then fails the input with a message that says
+// so, and the engine writes it under testdata/fuzz. The bound is below the
+// engine's own hang detection (10 s), whose report does not name the cause.
 const perInputBound = 5 * time.Second
 
 // allWithin is all with perInputBound applied. On timeout the framer's

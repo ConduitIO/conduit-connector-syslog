@@ -15,15 +15,10 @@ test-integration:
 	go test $(GOTEST_FLAGS) -v -race -tags integration -run '^TestRELPIntegration$$' .
 
 .PHONY: fuzz
-# scripts/fuzz.sh fails on any crasher, panic or hang, and tolerates only the
-# Go fuzzing engine's shutdown error at the end of -fuzztime (#17).
 fuzz:
-	scripts/fuzz_test.sh
-	scripts/fuzz.sh ./syslogparse FuzzParseRFC5424 $(FUZZTIME)
-	scripts/fuzz.sh ./syslogparse FuzzParseRFC3164 $(FUZZTIME)
-	scripts/fuzz.sh ./internal/framing FuzzOctetCounting $(FUZZTIME)
-	scripts/fuzz.sh ./internal/framing FuzzNonTransparent $(FUZZTIME)
-	scripts/fuzz.sh ./internal/relp FuzzReadFrame $(FUZZTIME)
+	for f in FuzzParseRFC5424 FuzzParseRFC3164; do go test ./syslogparse -run '^$$' -fuzz "^$$f\$$" -fuzztime $(FUZZTIME) || exit 1; done
+	for f in FuzzOctetCounting FuzzNonTransparent; do go test ./internal/framing -run '^$$' -fuzz "^$$f\$$" -fuzztime $(FUZZTIME) || exit 1; done
+	go test ./internal/relp -run '^$$' -fuzz '^FuzzReadFrame$$' -fuzztime $(FUZZTIME)
 
 # Guard mutation gate (tools/guardmut, from conduit-connector-http): removes
 # each `// guard:` marker and requires the named tests to fail.
