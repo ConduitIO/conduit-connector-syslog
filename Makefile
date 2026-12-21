@@ -1,4 +1,5 @@
 VERSION=$(shell git describe --tags --dirty --always)
+FUZZTIME ?= 30s
 
 .PHONY: build
 build:
@@ -15,9 +16,9 @@ test-integration:
 
 .PHONY: fuzz
 fuzz:
-	for f in FuzzParseRFC5424 FuzzParseRFC3164; do go test ./syslogparse -run XXX -fuzz $$f -fuzztime 30s || exit 1; done
-	for f in FuzzOctetCounting FuzzNonTransparent; do go test ./internal/framing -run XXX -fuzz $$f -fuzztime 30s || exit 1; done
-	go test ./internal/relp -run XXX -fuzz FuzzReadFrame -fuzztime 30s
+	for f in FuzzParseRFC5424 FuzzParseRFC3164; do go test ./syslogparse -run '^$$' -fuzz "^$$f\$$" -fuzztime $(FUZZTIME) || exit 1; done
+	for f in FuzzOctetCounting FuzzNonTransparent; do go test ./internal/framing -run '^$$' -fuzz "^$$f\$$" -fuzztime $(FUZZTIME) || exit 1; done
+	go test ./internal/relp -run '^$$' -fuzz '^FuzzReadFrame$$' -fuzztime $(FUZZTIME)
 
 # Guard mutation gate (tools/guardmut, from conduit-connector-http): removes
 # each `// guard:` marker and requires the named tests to fail.
