@@ -9,6 +9,7 @@ syslog-custom-sender-retry
 syslog-frame-invalid-strict
 syslog-framing-ambiguous
 syslog-min-retry-window-floor
+syslog-open-failure-cleanup
 syslog-parse-strict
 syslog-relp-response-after-ack
 syslog-relp-window-unprotected
