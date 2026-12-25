@@ -4,7 +4,7 @@ go 1.26.12
 
 require (
 	github.com/conduitio/conduit-commons v0.14.0
-	github.com/conduitio/conduit-connector-sdk v0.18.4
+	github.com/conduitio/conduit-connector-sdk v0.18.5
 	go.uber.org/goleak v1.3.0
 	golang.org/x/sys v0.51.0
 )
